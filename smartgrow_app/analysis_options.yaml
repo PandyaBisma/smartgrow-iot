@@ -1,0 +1,19 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
+  errors:
+    deprecated_member_use: ignore
+    unintended_html_in_doc_comment: ignore
+    use_null_aware_elements: ignore
+
+linter:
+  rules:
+    avoid_print: false

@@ -1,0 +1,15 @@
+{
+  "name": "smartgrow-mqtt-firebase-bridge",
+  "version": "1.0.0",
+  "description": "Jembatan komunikasi dua arah antara EMQX Cloud Serverless (MQTT TLS) dan Firebase Realtime Database untuk Smart Vertical Garden",
+  "main": "bridge.js",
+  "scripts": {
+    "start": "node bridge.js",
+    "dev": "node --watch bridge.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "firebase-admin": "^12.7.0",
+    "mqtt": "^5.10.3"
+  }
+}

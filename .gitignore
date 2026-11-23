@@ -1,0 +1,96 @@
+# ==============================================================================
+# SMARTGROW IOT - PUBLIC REPOSITORY .GITIGNORE
+# Melindungi kredensial rahasia, kunci privat, cache, dan file biner besar.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. KREDENSIAL & KUNCI RAHASIA (SENSITIF)
+# ------------------------------------------------------------------------------
+# Firebase Admin SDK & Service Accounts
+serviceAccountKey.json
+**/serviceAccountKey.json
+!serviceAccountKey.json.example
+service-account*.json
+firebase-adminsdk*.json
+
+# Environment Variables
+.env
+.env.*
+!.env.example
+*.env
+
+# Firebase Client Configuration (Mobile App)
+google-services.json
+**/google-services.json
+!google-services.json.example
+GoogleService-Info.plist
+**/GoogleService-Info.plist
+!GoogleService-Info.plist.example
+
+# Kunci Penandatanganan Android (Keystore)
+*.keystore
+*.jks
+*.p12
+*.pfx
+key.properties
+**/android/key.properties
+local.properties
+**/android/local.properties
+
+# Secrets ESP32
+secrets.h
+credentials.h
+wifi_secrets.h
+
+# ------------------------------------------------------------------------------
+# 2. FILE BINER BESAR (Unggah via GitHub Releases)
+# ------------------------------------------------------------------------------
+*.apk
+*.aab
+SmartGrow-v1.0.apk
+**/build/app/outputs/flutter-apk/
+
+# ------------------------------------------------------------------------------
+# 3. NODE.JS (MQTT-FIREBASE BRIDGE)
+# ------------------------------------------------------------------------------
+node_modules/
+**/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+bridge.log
+
+# ------------------------------------------------------------------------------
+# 4. FLUTTER / DART BUILD ARTIFACTS
+# ------------------------------------------------------------------------------
+.dart_tool/
+**/.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+**/build/
+android/.gradle/
+**/android/.gradle/
+android/captures/
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Generated.xcconfig
+
+# ------------------------------------------------------------------------------
+# 5. IDE & SISTEM OPERASI
+# ------------------------------------------------------------------------------
+.idea/
+**/.idea/
+*.iml
+.vscode/
+**/.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.bak
+*~
