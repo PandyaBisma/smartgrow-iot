@@ -18,10 +18,10 @@ Proyek ini terbagi ke dalam 3 komponen utama:
 
 ```
 smart_garden_SG-1.3_IoT/
-├── smart_garden/              # [ESP32 Firmware] FreeRTOS dual-core, Fuzzy Sugeno, sensor & aktuator
-├── mqtt_firebase_bridge/      # [Bridge Service] Node.js sinkronisasi EMQX Cloud <-> Firebase RTDB
-├── smartgrow_app/             # [Flutter App] Dashboard mobile Android (Real-time monitoring & remote control)
-└── SmartGrow_Design_System.fig  # [Figma] File desain master komponen & antarmuka
+├── smart_garden/              # [ESP32 Firmware]
+├── mqtt_firebase_bridge/      # [Bridge Service]
+├── smartgrow_app/             # [Flutter App]
+└── SmartGrow_Design_System.fig  # [Figma]
 ```
 
 ### 1. Modul ESP32 (`smart_garden/`)
