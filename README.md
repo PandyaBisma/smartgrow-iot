@@ -40,7 +40,6 @@ smart_garden_SG-1.3_IoT/
 - **Monitoring Real-Time**: Ring gauge persentase kelembapan tanah, status trend, dan grafik real-time.
 - **Kendali Jarak Jauh**: Tombol siram dinamis interaktif (*hold-to-water*) dengan animasi ketinggian gelombang air sinusoidal mengikuti data kelembapan tanah real-time.
 - **Riwayat Data**: Agregasi rata-rata per jam selama 24 jam dengan grafik spline dan fitur ekspor CSV.
-- **Pull-to-Refresh**: Tarik layar ke bawah pada semua menu untuk me-refresh snapshot data langsung dari Firebase.
 
 ---
 
