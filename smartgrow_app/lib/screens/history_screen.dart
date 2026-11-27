@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models.dart';
 import '../services/device_repository.dart';
+import '../services/export_service.dart';
 import '../theme.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
@@ -34,6 +37,158 @@ class _HistoryScreenState extends State<HistoryScreen> {
     _data = widget.repo.history(_section, _range);
   }
 
+  void _showExportDialog(List<HistoryPoint> data, String secName) {
+    if (data.isEmpty) {
+      showToast(context, 'Tidak ada data untuk diunduh');
+      return;
+    }
+
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(color: C.line, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: C.g1.withOpacity(0.12), shape: BoxShape.circle),
+                    child: const Icon(Icons.download_rounded, color: C.g1, size: 24),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Unduh Data Riwayat', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                        SizedBox(height: 2),
+                        Text('Pilih format berkas untuk disimpan ke handphone Anda', style: TextStyle(color: C.muted, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              _exportOptionCard(
+                icon: Icons.picture_as_pdf_rounded,
+                iconColor: const Color(0xFFD32F2F),
+                bgColor: const Color(0xFFFFEBEE),
+                title: 'Dokumen Laporan PDF (.pdf)',
+                desc: 'Laporan rapi berformat cetak dengan ringkasan statistik & tabel riwayat.',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _processExport(isPdf: true, data: data, secName: secName);
+                },
+              ),
+              const SizedBox(height: 10),
+              _exportOptionCard(
+                icon: Icons.table_chart_rounded,
+                iconColor: const Color(0xFF1976D2),
+                bgColor: const Color(0xFFE3F2FD),
+                title: 'Berkas Spreadsheet CSV (.csv)',
+                desc: 'Tabel data mentah untuk dibuka di Microsoft Excel atau Google Sheets.',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _processExport(isPdf: false, data: data, secName: secName);
+                },
+              ),
+              const SizedBox(height: 10),
+              _exportOptionCard(
+                icon: Icons.copy_rounded,
+                iconColor: C.g1,
+                bgColor: C.okBg,
+                title: 'Salin Teks CSV ke Clipboard',
+                desc: 'Salin seluruh teks data untuk langsung ditempel ke catatan / pesan.',
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _copyCsv(data);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _processExport({required bool isPdf, required List<HistoryPoint> data, required String secName}) async {
+    showToast(context, isPdf ? 'Membuat dokumen PDF...' : 'Menyimpan berkas CSV...');
+    try {
+      final res = isPdf
+          ? await ExportService.exportPdf(data: data, rangeLabel: _range.label, sectionName: secName)
+          : await ExportService.exportCsv(data: data, rangeLabel: _range.label, sectionName: secName);
+
+      if (mounted) {
+        final fileName = res.file.path.split(Platform.pathSeparator).last;
+        showToast(context, 'Berkas $fileName siap!');
+      }
+    } catch (e) {
+      if (mounted) {
+        showToast(context, 'Gagal membuat berkas: $e');
+      }
+    }
+  }
+
+  Widget _exportOptionCard({
+    required IconData icon,
+    required Color iconColor,
+    required Color bgColor,
+    required String title,
+    required String desc,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: C.line),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: bgColor, borderRadius: BorderRadius.circular(12)),
+                child: Icon(icon, color: iconColor, size: 24),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                    const SizedBox(height: 2),
+                    Text(desc, style: const TextStyle(color: C.muted, fontSize: 11)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: C.muted, size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _copyCsv(List<HistoryPoint> d) async {
     final b = StringBuffer('waktu,suhu_c,kelembapan_udara,kelembapan_tanah,ph,tds_ppm\n');
     for (final r in d) {
@@ -51,7 +206,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (mounted) showToast(context, 'Data CSV berhasil disalin ke clipboard');
   }
 
-  void _showAllHistoryModal(List<HistoryPoint> data) {
+  void _showAllHistoryModal(List<HistoryPoint> data, String secName) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -82,11 +237,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.copy_rounded, size: 20, color: C.g1),
-                    tooltip: 'Salin CSV',
+                    icon: const Icon(Icons.download_rounded, size: 22, color: C.g1),
+                    tooltip: 'Unduh Berkas PDF / CSV',
                     onPressed: () {
                       Navigator.pop(ctx);
-                      _copyCsv(data);
+                      _showExportDialog(data, secName);
                     },
                   ),
                 ],
@@ -155,6 +310,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         final repo = widget.repo;
         final secs = repo.sections;
         final safeSection = (secs.isNotEmpty && _section >= secs.length) ? 0 : _section;
+        final secName = repo.getSectionName(safeSection);
 
         return RefreshIndicator(
           color: C.g1,
@@ -177,8 +333,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
               leading: HeaderButton(Icons.chevron_left, onTap: widget.onBack, tooltip: 'Kembali'),
               trailing: HeaderButton(
                 Icons.file_download_outlined,
-                onTap: () => data == null ? null : _copyCsv(data),
-                tooltip: 'Salin data CSV',
+                onTap: () => data == null ? null : _showExportDialog(data, secName),
+                tooltip: 'Unduh data PDF / CSV',
               ),
               bottom: ChipRow<HistoryRange>(
                 items: HistoryRange.values,
@@ -216,7 +372,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     ),
                   )
                 else
-                  ..._content(data),
+                  ..._content(data, secName),
               ]),
             ),
           ],
@@ -226,7 +382,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
   );
 }
 
-  List<Widget> _content(List<HistoryPoint> data) {
+  List<Widget> _content(List<HistoryPoint> data, String secName) {
     final vals = data.map(_metric.of).toList();
     final sel = (_sel ?? vals.length - 1).clamp(0, vals.length - 1).toInt();
     final validVals = vals.where((x) => x > 0).toList();
@@ -302,7 +458,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           SectionTitle(
             'Data terbaru',
             action: 'Lihat semua (${data.length})',
-            onAction: () => _showAllHistoryModal(data),
+            onAction: () => _showAllHistoryModal(data, secName),
           ),
           const SizedBox(height: 4),
           for (var k = 0; k < recent.length; k++) _record(recent[k], k == 0),

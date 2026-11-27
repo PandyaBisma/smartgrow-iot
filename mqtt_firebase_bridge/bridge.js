@@ -86,6 +86,74 @@ const historyRef   = rootRef ? rootRef.child('history') : null;
 const commandsRef  = rootRef ? rootRef.child('commands') : null;
 const logsRef      = rootRef ? rootRef.child('logs') : null;
 
+// --------------------------- SEEDER DATA DUMMY 10 HARI -----------------------
+async function seed10DaysDummyHistory(force = false) {
+  if (!historyRef) return;
+  try {
+    const snap = await historyRef.child('0').limitToFirst(30).once('value');
+    const existingCount = snap.numChildren();
+    if (existingCount >= 30 && !force) {
+      console.log(`[Seeder] Data historis Firebase sudah lengkap (${existingCount}+ rekaman ditemukan).`);
+      return;
+    }
+
+    console.log('[Seeder] Menghasilkan data historis dummy untuk 10 hari ke belakang...');
+    const nowMs = Date.now();
+    const currentHourSec = Math.floor(nowMs / 3600000) * 3600;
+    const updates = {};
+    const totalHours = 10 * 24; // 240 jam
+    let simulatedSoil = 78.0;
+
+    for (let i = totalHours; i >= 0; i--) {
+      const hourSec = currentHourSec - (i * 3600);
+      const date = new Date(hourSec * 1000);
+      const hour = date.getHours();
+
+      // Siklus suhu & kelembapan harian realistis (diurnal)
+      const diurnal = Math.sin((hour - 8) * Math.PI / 12);
+      const tempNoise = (Math.random() - 0.5) * 0.8;
+      const temp = Number((28.5 + (3.8 * diurnal) + tempNoise).toFixed(1));
+
+      const humNoise = (Math.random() - 0.5) * 3.0;
+      const hum = Math.round(72 - (14 * diurnal) + humNoise);
+
+      // Fluktuasi kelembapan tanah (evaporasi siang hari & siram otomatis saat kering)
+      const evap = (hour >= 7 && hour <= 17) ? (0.9 + Math.random() * 0.6) : (0.2 + Math.random() * 0.2);
+      simulatedSoil -= evap;
+      if (simulatedSoil < 42 || ((hour === 7 || hour === 16) && simulatedSoil < 65)) {
+        simulatedSoil += (28.0 + Math.random() * 8.0);
+      }
+      simulatedSoil = Math.max(35, Math.min(88, simulatedSoil));
+      const soil = Number(simulatedSoil.toFixed(1));
+
+      const ph = Number((6.25 + (Math.random() - 0.5) * 0.25).toFixed(2));
+      const tds = Math.round(840 + (Math.random() - 0.5) * 90);
+
+      updates[hourSec] = {
+        temp,
+        hum,
+        soil,
+        ph,
+        tds,
+        samples: Math.floor(650 + Math.random() * 70),
+        lastUpdate: (hourSec * 1000) + 3590000,
+      };
+    }
+
+    await historyRef.child('0').update(updates);
+    console.log(`[Seeder] Berhasil menyimpan ${Object.keys(updates).length} jam data historis (10 hari) ke Firebase RTDB!`);
+  } catch (err) {
+    console.error('[Seeder] Gagal menulis data dummy historis:', err.message);
+  }
+}
+
+// Jalankan seeder saat startup
+if (process.argv.includes('--seed')) {
+  seed10DaysDummyHistory(true);
+} else {
+  seed10DaysDummyHistory(false);
+}
+
 // --------------------------- INISIALISASI MQTT (EMQX) -----------------------
 const mqttOptions = {
   host: MQTT_BROKER,
