@@ -86,8 +86,8 @@ const historyRef   = rootRef ? rootRef.child('history') : null;
 const commandsRef  = rootRef ? rootRef.child('commands') : null;
 const logsRef      = rootRef ? rootRef.child('logs') : null;
 
-// --------------------------- SEEDER DATA DUMMY 10 HARI -----------------------
-async function seed10DaysDummyHistory(force = false) {
+// --------------------------- SEEDER DATA DUMMY (18 - 25 NOV) -----------------
+async function seedDummyHistory(force = false) {
   if (!historyRef) return;
   try {
     const snap = await historyRef.child('0').limitToFirst(30).once('value');
@@ -97,16 +97,14 @@ async function seed10DaysDummyHistory(force = false) {
       return;
     }
 
-    console.log('[Seeder] Menghasilkan data historis dummy untuk 10 hari ke belakang...');
-    const nowMs = Date.now();
-    const currentHourSec = Math.floor(nowMs / 3600000) * 3600;
+    console.log('[Seeder] Menghasilkan data historis dummy khusus 18 - 25 November 2026...');
+    const startSec = Math.floor(new Date('2026-11-18T00:00:00+07:00').getTime() / 1000);
+    const endSec = Math.floor(new Date('2026-11-25T23:59:59+07:00').getTime() / 1000);
     const updates = {};
-    const totalHours = 10 * 24; // 240 jam
-    let simulatedSoil = 78.0;
+    let simulatedSoil = 76.0;
 
-    for (let i = totalHours; i >= 0; i--) {
-      const hourSec = currentHourSec - (i * 3600);
-      const date = new Date(hourSec * 1000);
+    for (let s = startSec; s <= endSec; s += 3600) {
+      const date = new Date(s * 1000);
       const hour = date.getHours();
 
       // Siklus suhu & kelembapan harian realistis (diurnal)
@@ -129,19 +127,19 @@ async function seed10DaysDummyHistory(force = false) {
       const ph = Number((6.25 + (Math.random() - 0.5) * 0.25).toFixed(2));
       const tds = Math.round(840 + (Math.random() - 0.5) * 90);
 
-      updates[hourSec] = {
+      updates[s] = {
         temp,
         hum,
         soil,
         ph,
         tds,
         samples: Math.floor(650 + Math.random() * 70),
-        lastUpdate: (hourSec * 1000) + 3590000,
+        lastUpdate: (s * 1000) + 3590000,
       };
     }
 
     await historyRef.child('0').update(updates);
-    console.log(`[Seeder] Berhasil menyimpan ${Object.keys(updates).length} jam data historis (10 hari) ke Firebase RTDB!`);
+    console.log(`[Seeder] Berhasil menyimpan ${Object.keys(updates).length} jam data historis (18-25 Nov) ke Firebase RTDB!`);
   } catch (err) {
     console.error('[Seeder] Gagal menulis data dummy historis:', err.message);
   }
@@ -149,9 +147,9 @@ async function seed10DaysDummyHistory(force = false) {
 
 // Jalankan seeder saat startup
 if (process.argv.includes('--seed')) {
-  seed10DaysDummyHistory(true);
+  seedDummyHistory(true);
 } else {
-  seed10DaysDummyHistory(false);
+  seedDummyHistory(false);
 }
 
 // --------------------------- INISIALISASI MQTT (EMQX) -----------------------

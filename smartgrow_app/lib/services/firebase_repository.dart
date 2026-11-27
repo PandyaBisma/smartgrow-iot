@@ -382,8 +382,11 @@ class FirebaseDeviceRepository extends DeviceRepository {
           ? sums[i].map((x) => x / counts[i]).toList()
           : List<double>.filled(5, 0.0);
 
-      // Data dummy fallback realistis untuk 10 hari ke belakang jika sensor belum merekam:
-      if (counts[i] == 0 && t.isAfter(now.subtract(const Duration(days: 10)))) {
+      // Data dummy fallback realistis HANYA untuk 18 Nov s/d 25 Nov 2026.
+      // Setelah 25 November (mulai 26 Nov dst), murni mencatat saat ESP fisik mengirimkan data:
+      final isDummyRange = t.isAfter(DateTime(2026, 11, 18, 0, 0)) &&
+                           t.isBefore(DateTime(2026, 11, 26, 0, 0));
+      if (counts[i] == 0 && isDummyRange) {
         final h = t.hour;
         final cyc = math.sin(2 * math.pi * (h - 8) / 24);
         final dayOffset = ((t.day * 7 + section * 3) % 11) / 11.0;
