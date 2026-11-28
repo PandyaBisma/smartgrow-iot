@@ -46,12 +46,63 @@ static void halKipasPwm(uint8_t kanal, uint8_t pwm) {
   ledcWrite(PIN_KIPAS[kanal], pwm);
 }
 
+// -----------------------------------------------------------------------------------------------
+//  Pembacaan DHT22 tanpa library Adafruit (SG-1.3-dht).
+//  Alasan: loop 80 pulsa pada library Adafruit tidak keluar dini saat TIMEOUT, sedangkan batas waktunya
+//  dihitung dalam putaran digitalRead (bukan mikrodetik). Pada jalur data yang terganggu, interupsi bisa
+//  mati > 300 ms dan ESP32 restart (Interrupt wdt timeout on CPU1). Versi ini:
+//    - batas waktu berbasis siklus CPU (mikrodetik nyata),
+//    - keluar pada TIMEOUT pertama,
+//    - interupsi mati hanya selama pembacaan 40 bit (normal ~5 ms, terburuk ~6 ms).
+// -----------------------------------------------------------------------------------------------
+static portMUX_TYPE s_dhtMux = portMUX_INITIALIZER_UNLOCKED;
+
+// Menunggu sampai pin BERUBAH dari 'level'. Mengembalikan lama (mikrodetik), atau -1 bila melewati batasUs.
+static inline int32_t dhtTunggu(gpio_num_t g, int level, uint32_t batasUs, uint32_t siklusPerUs) {
+  const uint32_t t0 = ESP.getCycleCount();
+  const uint32_t batas = batasUs * siklusPerUs;
+  while (gpio_get_level(g) == level) {
+    if ((uint32_t)(ESP.getCycleCount() - t0) > batas) return -1;
+  }
+  return (int32_t)((uint32_t)(ESP.getCycleCount() - t0) / siklusPerUs);
+}
+
 static bool halBacaDHT(uint8_t idx, float& t, float& rh) {
-  DHT& d = (idx == 0) ? s_dht1 : s_dht2;
-  float h = d.readHumidity();
-  float c = d.readTemperature();
-  if (isnan(h) || isnan(c)) return false;
-  t = c; rh = h;
+  const uint8_t pin = PIN_DHT[idx ? 1 : 0];
+  const gpio_num_t g = (gpio_num_t)pin;
+  const uint32_t siklusPerUs = getCpuFrequencyMhz();
+  uint8_t d[5] = {0, 0, 0, 0, 0};
+
+  pinMode(pin, INPUT_PULLUP);
+  delay(1);                                   // beri waktu jalur naik lewat pull-up
+  pinMode(pin, OUTPUT);
+  digitalWrite(pin, LOW);
+  delayMicroseconds(1100);                    // sinyal mulai DHT22: LOW >= 1 ms
+  pinMode(pin, INPUT_PULLUP);                 // lepas jalur; sensor membalas
+  delayMicroseconds(55);                      // seperti library Adafruit: sensor sudah menarik jalur ke LOW
+
+  bool ok = true;
+  portENTER_CRITICAL(&s_dhtMux);              // bagian kritis waktu: hanya selama pembacaan bit
+  if (dhtTunggu(g, 0, 120, siklusPerUs) < 0) ok = false;          // sisa LOW balasan sensor (total ~80 us)
+  else if (dhtTunggu(g, 1, 120, siklusPerUs) < 0) ok = false;     // HIGH balasan sensor (~80 us)
+  else {
+    for (uint8_t i = 0; i < 40; i++) {
+      const int32_t lo = dhtTunggu(g, 0, 100, siklusPerUs);       // LOW ~50 us
+      if (lo < 0) { ok = false; break; }
+      const int32_t hi = dhtTunggu(g, 1, 100, siklusPerUs);       // HIGH ~26 us (bit 0) atau ~70 us (bit 1)
+      if (hi < 0) { ok = false; break; }
+      d[i >> 3] = (uint8_t)(d[i >> 3] << 1);
+      if (hi > lo) d[i >> 3] |= 1;
+    }
+  }
+  portEXIT_CRITICAL(&s_dhtMux);
+
+  if (!ok) return false;
+  if ((uint8_t)(d[0] + d[1] + d[2] + d[3]) != d[4]) return false;  // checksum salah
+  rh = (float)(((uint16_t)d[0] << 8) | d[1]) * 0.1f;
+  float c = (float)(((uint16_t)(d[2] & 0x7F) << 8) | d[3]) * 0.1f;
+  if (d[2] & 0x80) c = -c;
+  t = c;
   return true;
 }
 
